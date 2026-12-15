@@ -19,13 +19,20 @@ export default async function DashboardPage() {
     supabase
       .from("leads")
       .select("id, company_name, status, source, owner_id, created_by, assigned_to, event_id, is_active_lead, next_follow_up_date"),
-    supabase.from("event_leads").select("lead_id"),
+    supabase.from("event_leads").select("lead_id, is_active_lead"),
   ]);
 
   const all = (leads ?? []) as (Lead & { owner_id?: string | null })[];
   const today = new Date().toISOString().slice(0, 10);
 
   const eventLeadIdSet = new Set((eventLeadsData ?? []).map((r) => r.lead_id));
+  // Event Leads track "active" on their own event_leads.is_active_lead flag,
+  // independent of the master lead's is_active_lead (see leads-section.tsx) —
+  // so a lead marked active only within an event never has its master flag
+  // set, and must be counted here via that flag instead.
+  const activeEventLeadIdSet = new Set(
+    (eventLeadsData ?? []).filter((r) => r.is_active_lead).map((r) => r.lead_id)
+  );
 
   // Centralized ownership & assignment logic matching CRM rules. A lead
   // that has been formally assigned (to you or anyone) belongs to the
@@ -40,7 +47,7 @@ export default async function DashboardPage() {
   );
   const assignedLeads = all.filter((l) => l.assigned_to === user.id);
   const eventLeads = all.filter((l) => l.event_id || eventLeadIdSet.has(l.id));
-  const activeLeads = all.filter((l) => l.is_active_lead);
+  const activeLeads = all.filter((l) => l.is_active_lead || activeEventLeadIdSet.has(l.id));
   const dueToday = all.filter((l) => l.next_follow_up_date === today);
   const overdue = all.filter((l) => l.next_follow_up_date && l.next_follow_up_date < today);
   const meetingsScheduled = all.filter(
