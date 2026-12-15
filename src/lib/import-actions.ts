@@ -104,8 +104,16 @@ export async function importLeads(
     const contactEmail = contactEmailRaw && EMAIL_RE.test(contactEmailRaw) ? contactEmailRaw : "";
     const contactName = get("contact_name");
 
+    // Only treat company+contact as a duplicate key when the row actually
+    // has a contact name. If the file doesn't map a Contact Person column
+    // (e.g. a short export with only a few columns), every row's contactName
+    // is "" — matching on "company|" would collapse it onto whichever
+    // existing blank-contact lead for that company happens to be in the map,
+    // silently skipping/overwriting a genuinely new lead instead of
+    // inserting it. With no contact to disambiguate by, only an email match
+    // can identify a real duplicate.
     const existingId =
-      byCompanyContact.get(`${companyName.toLowerCase()}|${contactName.toLowerCase()}`) ||
+      (contactName ? byCompanyContact.get(`${companyName.toLowerCase()}|${contactName.toLowerCase()}`) : undefined) ||
       (contactEmail ? byEmail.get(contactEmail.toLowerCase()) : undefined);
 
     const sourceRaw = get("source").toLowerCase().replace(/\s+/g, "_");
