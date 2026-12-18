@@ -38,6 +38,17 @@ export async function editDailyCount(date: string, total: number, accepted: numb
   revalidatePath("/linkedin");
 }
 
+export async function deleteDailyCount(date: string) {
+  const { supabase, user } = await requireUser();
+  const { error } = await supabase
+    .from("linkedin_daily_stats")
+    .delete()
+    .eq("owner_id", user.id)
+    .eq("date", date);
+  if (error) throw new Error(error.message);
+  revalidatePath("/linkedin");
+}
+
 export type DraftTrackingRow = {
   company_name: string;
   person_name: string;

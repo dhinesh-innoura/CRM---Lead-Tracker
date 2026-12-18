@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import {
   addDailyCount,
   editDailyCount,
+  deleteDailyCount,
   addTrackingRows,
   removeTrackingRow,
   type DraftTrackingRow,
@@ -113,6 +114,13 @@ export default function LinkedinClient({
       router.refresh();
     });
   };
+  const handleDeleteDailyCount = (date: string) => {
+    if (!confirm(`Delete the entry for ${date}? This cannot be undone.`)) return;
+    startTransition(async () => {
+      await deleteDailyCount(date);
+      router.refresh();
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -206,12 +214,20 @@ export default function LinkedinClient({
                     <p className="mt-1 text-sm text-[#1c2024]">
                       Total: {stats.total} | Accepted: {stats.accepted}
                     </p>
-                    <button
-                      onClick={() => openEditModal(date)}
-                      className="absolute top-2 right-2 text-xs text-[var(--brand)]"
-                    >
-                      Edit
-                    </button>
+                    <div className="absolute top-2 right-2 flex items-center gap-2 text-xs">
+                      <button
+                        onClick={() => openEditModal(date)}
+                        className="text-[var(--brand)]"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        onClick={() => handleDeleteDailyCount(date)}
+                        className="text-gray-400 hover:text-red-600"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </div>
                 ))}
               {Object.keys(dailyStats).length === 0 && (
