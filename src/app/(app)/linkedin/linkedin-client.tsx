@@ -114,8 +114,11 @@ export default function LinkedinClient({
       router.refresh();
     });
   };
-  const handleDeleteDailyCount = (date: string) => {
-    if (!confirm(`Delete the entry for ${date}? This cannot be undone.`)) return;
+  const [deleteDate, setDeleteDate] = useState<string | null>(null);
+  const handleConfirmDelete = () => {
+    if (!deleteDate) return;
+    const date = deleteDate;
+    setDeleteDate(null);
     startTransition(async () => {
       await deleteDailyCount(date);
       router.refresh();
@@ -222,7 +225,7 @@ export default function LinkedinClient({
                         Edit
                       </button>
                       <button
-                        onClick={() => handleDeleteDailyCount(date)}
+                        onClick={() => setDeleteDate(date)}
                         className="text-gray-400 hover:text-red-600"
                       >
                         Delete
@@ -262,6 +265,22 @@ export default function LinkedinClient({
                 <div className="flex justify-end space-x-2">
                   <button onClick={() => setEditDate(null)} className="px-3 py-1 text-sm text-gray-600">Cancel</button>
                   <button onClick={handleEditSave} className="rounded bg-[var(--brand)] px-3 py-1 text-sm text-white">Save</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Delete confirmation modal */}
+          {deleteDate && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30">
+              <div className="bg-white rounded-xl p-6 shadow-lg w-80">
+                <h3 className="mb-2 text-lg font-semibold text-[#1c2024]">Delete entry?</h3>
+                <p className="mb-4 text-sm text-gray-500">
+                  Delete the entry for {deleteDate}? This cannot be undone.
+                </p>
+                <div className="flex justify-end space-x-2">
+                  <button onClick={() => setDeleteDate(null)} className="px-3 py-1 text-sm text-gray-600">Cancel</button>
+                  <button onClick={handleConfirmDelete} className="rounded bg-red-600 px-3 py-1 text-sm text-white hover:bg-red-700">Delete</button>
                 </div>
               </div>
             </div>
